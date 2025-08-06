@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>لوحة تحكم المعلم</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700&family=Playfair+Display:wght@700&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        body {
+            font-family: 'Cairo', sans-serif;
+            background: linear-gradient(135deg, #2a0a38 0%, #0a1428 100%);
+            color: #e2e8f0;
+            min-height: 100vh;
+            overflow-x: hidden;
+            display: flex;
+            position: relative;
+        }
+        body::before, body::after {
+            content: ''; position: absolute; border-radius: 50%; opacity: 0.3; filter: blur(80px); z-index: 0;
+        }
+        body::before { width: 300px; height: 300px; background-color: #5d2b70; top: -50px; left: -50px; }
+        body::after { width: 400px; height: 400px; background-color: #2b5d70; bottom: -100px; right: -100px; }
+        .glass-card {
+            background: rgba(255, 255, 255, 0.08); border-radius: 20px; border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4); backdrop-filter: blur(15px); -webkit-backdrop-filter: blur(15px);
+            position: relative; overflow: hidden;
+        }
+        .glass-card::before {
+            content: ''; position: absolute; top: 0; left: 0; right: 0; bottom: 0;
+            background: linear-gradient(135deg, rgba(255,255,255,0.05) 0%, rgba(255,255,255,0) 100%); pointer-events: none;
+        }
+        .content-section { display: none; animation: fadeIn 0.5s ease-in-out; min-height: 80vh; }
+        .content-section.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* Sidebar specific styles */
+        .sidebar .profile-info img { border-color: #10b981; } /* Green for Teacher */
+        .sidebar nav a i { color: #10b981; } /* Green for Teacher */
+        .sidebar nav a:hover, .sidebar nav a.active {
+            background: rgba(16, 185, 129, 0.15); /* Green hover */
+            box-shadow: 0 0 15px rgba(16, 185, 129, 0.2);
+        }
+
+        /* Responsive adjustments */
+        @media (max-width: 992px) {
+            .page-wrapper { flex-direction: column; }
+            .sidebar { width: 100%; flex-direction: row; justify-content: space-around; padding: 15px 10px; border-bottom: 1px solid rgba(255, 255, 255, 0.1); border-right: none; box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3); height: auto; }
+            .sidebar .profile-info { display: none; }
+            .sidebar nav ul { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px; }
+            .sidebar nav li { margin-bottom: 0; }
+            .sidebar nav a { padding: 10px 15px; font-size: 1em; flex-direction: column; }
+            .sidebar nav a i { margin: 0 0 5px 0; font-size: 1.2em; }
+            .dashboard-content { max-width: 100%; padding: 30px 20px; height: auto; }
+            .header h1 { font-size: 2.8em; }
+        }
+        @media (max-width: 768px) {
+            .dashboard-content { padding: 30px 15px; }
+        }
+        @media (max-width: 480px) {
+            .sidebar nav a { padding: 8px 10px; font-size: 0.9em; }
+            .sidebar nav a i { font-size: 1em; }
+            .dashboard-content { padding: 20px 15px; }
+            .header h1 { font-size: 2em; margin-bottom: 25px; }
+        }
+    </style>
+</head>
+<body class="flex-row">
+    <div class="page-wrapper flex flex-1 relative z-10">
+        <aside class="sidebar w-64 bg-white/5 p-8 shadow-lg flex flex-col items-center border-r border-white/10 backdrop-blur-md flex-shrink-0">
+            <div class="profile-info text-center mb-10">
+                <img src="https://via.placeholder.com/90/10b981/2d3748?text=TR" alt="صورة المعلم" class="w-24 h-24 rounded-full border-4 border-green-500 object-cover mb-4 shadow-lg">
+                <h4 class="text-xl text-white font-bold" id="teacherName">جاري التحميل...</h4>
+                <p class="text-gray-400 text-sm">معلم</p>
+            </div>
+            <nav class="w-full">
+                <ul>
+                    <li><a href="#" class="nav-link flex items-center p-4 text-gray-400 font-bold rounded-lg transition hover:bg-green-800/20 hover:text-white hover:translate-x-1 hover:shadow-lg active" data-target="teacher-overview-section"><i class="fas fa-chart-line ml-4 text-green-500 text-lg"></i> نظرة عامة</a></li>
+                    <li><a href="#" class="nav-link flex items-center p-4 text-gray-400 font-bold rounded-lg transition hover:bg-green-800/20 hover:text-white hover:translate-x-1 hover:shadow-lg" data-target="teacher-manage-grades-section"><i class="fas fa-edit ml-4 text-green-500 text-lg"></i> إدارة الدرجات</a></li>
+                    <li><a href="#" class="nav-link flex items-center p-4 text-gray-400 font-bold rounded-lg transition hover:bg-green-800/20 hover:text-white hover:translate-x-1 hover:shadow-lg" data-target="teacher-manage-attendance-section"><i class="fas fa-clipboard-check ml-4 text-green-500 text-lg"></i> تسجيل الحضور</a></li>
+                    <li><a href="#" class="nav-link flex items-center p-4 text-gray-400 font-bold rounded-lg transition hover:bg-green-800/20 hover:text-white hover:translate-x-1 hover:shadow-lg" data-target="teacher-students-notes-section"><i class="fas fa-comment-dots ml-4 text-green-500 text-lg"></i> ملاحظات الطلاب</a></li>
+                    <li><a href="#" class="nav-link flex items-center p-4 text-gray-400 font-bold rounded-lg transition hover:bg-red-800/20 hover:text-white hover:translate-x-1 hover:shadow-lg" onclick="logout(event)"><i class="fas fa-sign-out-alt ml-4 text-red-400 text-lg"></i> تسجيل الخروج</a></li>
+                </ul>
+            </nav>
+        </aside>
+
+        <div class="dashboard-content flex-1 p-10 overflow-y-auto h-screen">
+            <header class="text-center mb-12 pb-5 border-b border-white/10">
+                <h1 class="font-['Playfair_Display'] text-5xl text-white font-bold mb-0 tracking-wide drop-shadow-lg">لوحة تحكم المعلم</h1>
+            </header>
+
+            <section id="teacher-overview-section" class="content-section active glass-card p-8 mb-6">
+                <h3 class="font-['Playfair_Display'] text-3xl text-green-400 mb-6 text-center drop-shadow-md">ملخص المعلم</h3>
+                <div class="text-gray-300 grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <p><strong class="text-white">الاسم الكامل:</strong> <span id="fullTeacherName"></span></p>
+                    <p><strong class="text-white">التخصص:</strong> <span id="teacherSpecialization"></span></p>
+                    <p><strong class="text-white">تاريخ التعيين:</strong> <span id="teacherHireDate"></span></p>
+                    <p><strong class="text-white">البريد الإلكتروني:</strong> <span id="teacherEmail"></span></p>
+                    <p><strong class="text-white">رقم الهاتف:</strong> <span id="teacherPhone"></span></p>
+                </div>
+                <h4 class="font-['Playfair_Display'] text-2xl text-white mt-8 mb-4">المواد التي أقوم بتدريسها:</h4>
+                <ul id="taughtSubjectsList" class="list-disc list-inside text-gray-300">
+                </ul>
+            </section>
+
+            <section id="teacher-manage-grades-section" class="content-section glass-card p-8 mb-6">
+                <h3 class="font-['Playfair_Display'] text-3xl text-green-400 mb-6 text-center drop-shadow-md">إدارة الدرجات</h3>
+                <form id="addGradeForm" class="space-y-4">
+                    <div>
+                        <label for="studentSelectGrade" class="block text-white font-bold mb-2">اختر الطالب:</label>
+                        <select id="studentSelectGrade" required class="w-full p-2 rounded-lg bg-gray-700 text-white border border-gray-600 focus:outline-none focus:border-green-400 transition">
+                            <option value="">-- اختر طالباً --</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="subjectSelectGrade" class="block text-white font-bold mb-2">اختر المادة:</label>
+                        <select id="subjectSelectGrade" required class="w-full p-2 rounded-lg bg-gray-700 text-white border border-gray-600 focus:outline-none focus:border-green-400 transition">
+                            <option value="">-- اختر مادة --</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="gradeType" class="block text-white font-bold mb-2">نوع الاختبار:</label>
+                        <input type="text" id="gradeType" required class="w-full p-2 rounded-lg bg-gray-700 text-white border border-gray-600 focus:outline-none focus:border-green-400 transition" placeholder="مثال: واجب، اختبار قصير">
+                    </div>
+                    <div>
+                        <label for="gradeScore" class="block text-white font-bold mb-2">الدرجة:</label>
+                        <input type="number" id="gradeScore" required class="w-full p-2 rounded-lg bg-gray-700 text-white border border-gray-600 focus:outline-none focus:border-green-400 transition" min="0" max="100" placeholder="مثال: 95">
+                    </div>
+                    <button type="submit" class="w-full bg-green-500 text-white font-bold p-3 rounded-lg hover:bg-green-600 transition">أضف الدرجة</button>
+                </form>
+            </section>
+
+            <section id="teacher-manage-attendance-section" class="content-section glass-card p-8 mb-6">
+                <h3 class="font-['Playfair_Display'] text-3xl text-green-400 mb-6 text-center drop-shadow-md">تسجيل الحضور</h3>
+                <form id="addAttendanceForm" class="space-y-4">
+                    <div>
+                        <label for="studentSelectAttendance" class="block text-white font-bold mb-2">اختر الطالب:</label>
+                        <select id="studentSelectAttendance" required class="w-full p-2 rounded-lg bg-gray-700 text-white border border-gray-600 focus:outline-none focus:border-green-400 transition">
+                            <option value="">-- اختر طالباً --</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="subjectSelectAttendance" class="block text-white font-bold mb-2">اختر المادة:</label>
+                        <select id="subjectSelectAttendance" required class="w-full p-2 rounded-lg bg-gray-700 text-white border border-gray-600 focus:outline-none focus:border-green-400 transition">
+                            <option value="">-- اختر مادة --</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="attendanceStatus" class="block text-white font-bold mb-2">الحالة:</label>
+                        <select id="attendanceStatus" required class="w-full p-2 rounded-lg bg-gray-700 text-white border border-gray-600 focus:outline-none focus:border-green-400 transition">
+                            <option value="حاضر">حاضر</option>
+                            <option value="غائب">غائب</option>
+                            <option value="متأخر">متأخر</option>
+                        </select>
+                    </div>
+                    <button type="submit" class="w-full bg-green-500 text-white font-bold p-3 rounded-lg hover:bg-green-600 transition">سجل الحضور</button>
+                </form>
+            </section>
+
+            <section id="teacher-students-notes-section" class="content-section glass-card p-8 mb-6">
+                <h3 class="font-['Playfair_Display'] text-3xl text-green-400 mb-6 text-center drop-shadow-md">ملاحظات الطلاب</h3>
+                <form id="addNoteForm" class="space-y-4">
+                    <div>
+                        <label for="studentSelectNote" class="block text-white font-bold mb-2">اختر الطالب:</label>
+                        <select id="studentSelectNote" required class="w-full p-2 rounded-lg bg-gray-700 text-white border border-gray-600 focus:outline-none focus:border-green-400 transition">
+                            <option value="">-- اختر طالباً --</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="noteContent" class="block text-white font-bold mb-2">الملاحظة:</label>
+                        <textarea id="noteContent" rows="4" required class="w-full p-2 rounded-lg bg-gray-700 text-white border border-gray-600 focus:outline-none focus:border-green-400 transition" placeholder="اكتب ملاحظتك هنا..."></textarea>
+                    </div>
+                    <button type="submit" class="w-full bg-green-500 text-white font-bold p-3 rounded-lg hover:bg-green-600 transition">أضف الملاحظة</button>
+                </form>
+            </section>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const navLinks = document.querySelectorAll('.nav-link');
+            const contentSections = document.querySelectorAll('.content-section');
+            const teacherNameElement = document.getElementById('teacherName');
+            const fullTeacherNameElement = document.getElementById('fullTeacherName');
+            const teacherSpecializationElement = document.getElementById('teacherSpecialization');
+            const teacherHireDateElement = document.getElementById('teacherHireDate');
+            const teacherEmailElement = document.getElementById('teacherEmail');
+            const teacherPhoneElement = document.getElementById('teacherPhone');
+            const taughtSubjectsList = document.getElementById('taughtSubjectsList');
+            const studentSelectGrade = document.getElementById('studentSelectGrade');
+            const subjectSelectGrade = document.getElementById('subjectSelectGrade');
+            const studentSelectAttendance = document.getElementById('studentSelectAttendance');
+            const subjectSelectAttendance = document.getElementById('subjectSelectAttendance');
+            const studentSelectNote = document.getElementById('studentSelectNote');
+            const addGradeForm = document.getElementById('addGradeForm');
+            const addAttendanceForm = document.getElementById('addAttendanceForm');
+            const addNoteForm = document.getElementById('addNoteForm');
+
+            let allStudents = [];
+            let allSubjects = [];
+
+            // وظيفة لجلب بيانات لوحة التحكم
+            async function fetchDashboardData() {
+                try {
+                    const response = await fetch('/api/dashboard/teacher');
+                    if (!response.ok) {
+                        if (response.status === 401) {
+                            window.location.href = 'login.html';
+                            return;
+                        }
+                        throw new Error('Failed to fetch teacher dashboard data');
+                    }
+                    const data = await response.json();
+                    
+                    // تحديث معلومات المعلم
+                    teacherNameElement.textContent = `${data.first_name} ${data.last_name}`;
+                    fullTeacherNameElement.textContent = `${data.first_name} ${data.last_name}`;
+                    teacherSpecializationElement.textContent = data.specialization;
+                    teacherHireDateElement.textContent = new Date(data.hire_date).toLocaleDateString();
+                    teacherEmailElement.textContent = data.email;
+                    teacherPhoneElement.textContent = data.phone_number;
+
+                    // عرض المواد التي يدرسها المعلم
+                    taughtSubjectsList.innerHTML = '';
+                    if (data.subjects && data.subjects.length > 0) {
+                        data.subjects.forEach(subject => {
+                            const li = document.createElement('li');
+                            li.textContent = `${subject.subject_name} (${subject.class_name})`;
+                            taughtSubjectsList.appendChild(li);
+                        });
+                    } else {
+                        taughtSubjectsList.innerHTML = '<li class="text-gray-500">لا توجد مواد متاحة حاليًا.</li>';
+                    }
+
+                    // جمع كل الطلاب والمواد من الفصول الدراسية
+                    allStudents = [];
+                    allSubjects = [];
+                    if (data.classes) {
+                        data.classes.forEach(cls => {
+                            cls.students.forEach(student => {
+                                allStudents.push({ id: student.id, name: `${student.first_name} ${student.last_name}` });
+                            });
+                            cls.subjects.forEach(subject => {
+                                if (!allSubjects.some(s => s.id === subject.id)) {
+                                    allSubjects.push({ id: subject.id, name: subject.subject_name });
+                                }
+                            });
+                        });
+                    }
+
+                    // ملء قوائم الطلاب المنسدلة
+                    populateSelect(studentSelectGrade, allStudents, 'اختر طالباً');
+                    populateSelect(studentSelectAttendance, allStudents, 'اختر طالباً');
+                    populateSelect(studentSelectNote, allStudents, 'اختر طالباً');
+                    
+                    // ملء قوائم المواد المنسدلة
+                    populateSelect(subjectSelectGrade, allSubjects, 'اختر مادة');
+                    populateSelect(subjectSelectAttendance, allSubjects, 'اختر مادة');
+
+                } catch (error) {
+                    console.error('Error:', error);
+                    alert('فشل في جلب بيانات لوحة التحكم.');
+                }
+            }
+            
+            // وظيفة مساعدة لملء قوائم الاختيار
+            function populateSelect(selectElement, items, placeholder) {
+                selectElement.innerHTML = `<option value="">-- ${placeholder} --</option>`;
+                items.forEach(item => {
+                    const option = document.createElement('option');
+                    option.value = item.id;
+                    option.textContent = item.name;
+                    selectElement.appendChild(option);
+                });
+            }
+
+            // وظيفة لعرض القسم المحدد
+            function showSection(targetId) {
+                contentSections.forEach(section => {
+                    section.classList.remove('active');
+                });
+                document.getElementById(targetId).classList.add('active');
+            }
+
+            // إضافة مستمعي الأحداث لروابط القائمة الجانبية
+            navLinks.forEach(link => {
+                link.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    const targetId = e.currentTarget.getAttribute('data-target');
+                    if (targetId) {
+                        showSection(targetId);
+                    }
+                    navLinks.forEach(nav => nav.classList.remove('active'));
+                    e.currentTarget.classList.add('active');
+                });
+            });
+
+            // معالج إرسال نموذج إضافة الدرجة
+            addGradeForm.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const student_id = studentSelectGrade.value;
+                const subject_id = subjectSelectGrade.value;
+                const grade_type = document.getElementById('gradeType').value;
+                const score = document.getElementById('gradeScore').value;
+                
+                try {
+                    const response = await fetch('/api/teacher/grades', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ student_id, subject_id, grade_type, score })
+                    });
+                    if (response.ok) {
+                        alert('تمت إضافة الدرجة بنجاح!');
+                        addGradeForm.reset();
+                    } else {
+                        throw new Error('فشل إضافة الدرجة');
+                    }
+                } catch (error) {
+                    console.error('Error adding grade:', error);
+                    alert('حدث خطأ أثناء إضافة الدرجة.');
+                }
+            });
+
+            // معالج إرسال نموذج تسجيل الحضور
+            addAttendanceForm.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const student_id = studentSelectAttendance.value;
+                const subject_id = subjectSelectAttendance.value;
+                const status = document.getElementById('attendanceStatus').value;
+                
+                try {
+                    const response = await fetch('/api/teacher/attendance', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ student_id, subject_id, status })
+                    });
+                    if (response.ok) {
+                        alert('تم تسجيل الحضور بنجاح!');
+                        addAttendanceForm.reset();
+                    } else {
+                        throw new Error('فشل تسجيل الحضور');
+                    }
+                } catch (error) {
+                    console.error('Error recording attendance:', error);
+                    alert('حدث خطأ أثناء تسجيل الحضور.');
+                }
+            });
+
+            // معالج إرسال نموذج ملاحظات الطلاب
+            addNoteForm.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const student_id = studentSelectNote.value;
+                const note_content = document.getElementById('noteContent').value;
+                
+                try {
+                    const response = await fetch('/api/teacher/notes', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ student_id, note_content })
+                    });
+                    if (response.ok) {
+                        alert('تمت إضافة الملاحظة بنجاح!');
+                        addNoteForm.reset();
+                    } else {
+                        throw new Error('فشل إضافة الملاحظة');
+                    }
+                } catch (error) {
+                    console.error('Error adding note:', error);
+                    alert('حدث خطأ أثناء إضافة الملاحظة.');
+                }
+            });
+
+            // وظيفة تسجيل الخروج
+            async function logout(e) {
+                e.preventDefault();
+                try {
+                    const response = await fetch('/api/logout', {
+                        method: 'GET'
+                    });
+                    if (response.ok) {
+                        window.location.href = 'login.html';
+                    } else {
+                        alert('فشل تسجيل الخروج.');
+                    }
+                } catch (error) {
+                    console.error('Error during logout:', error);
+                    alert('حدث خطأ أثناء محاولة تسجيل الخروج.');
+                }
+            }
+
+            // جلب البيانات عند تحميل الصفحة
+            fetchDashboardData();
+            showSection('teacher-overview-section');
+        });
+    </script>
+</body>
+</html>
